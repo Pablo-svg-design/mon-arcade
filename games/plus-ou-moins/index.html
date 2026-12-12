@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Plus ou moins</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{--bg:#f4f6fb;--card:#fff;--tx:#1b2333;--pri:#2f6bff;color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--bg:#10141f;--card:#1a2133;--tx:#eef1f8;--pri:#6b94ff}}
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--bg);color:var(--tx);font-family:system-ui,sans-serif;text-align:center}
+main{width:min(92vw,420px)}
+input,button{font:inherit;padding:12px;border-radius:12px;border:1px solid #8886;background:var(--card);color:inherit;width:100%;margin:6px 0}
+button{background:var(--pri);color:#fff;border:0;font-weight:600}
+</style></head><body><main>
+<h1>🎯 Plus ou moins</h1>
+<p>Trouve le nombre mystère entre 1 et 100.</p>
+<input id="n" type="number" inputmode="numeric" min="1" max="100" placeholder="Ton nombre">
+<button id="ok">Valider</button>
+<p id="msg"></p><p id="rec"></p>
+</main>
+<script>
+/* MODÈLE DE JEU : copie ce dossier, change le nom et le contenu.
+   Important : préfixe toujours tes clés de sauvegarde avec le nom du jeu,
+   car tous les jeux partagent le même espace de stockage du navigateur. */
+var KEY='plus-ou-moins:best',cible,essais;
+function init(){cible=1+Math.floor(Math.random()*100);essais=0}
+function best(){try{return +localStorage.getItem(KEY)||0}catch(e){return 0}}
+function show(){var b=best();document.getElementById('rec').textContent=b?'Record : '+b+' essais':''}
+document.getElementById('ok').onclick=function(){
+  var i=document.getElementById('n'),m=document.getElementById('msg'),v=+i.value;
+  if(!v)return;essais++;
+  if(v<cible)m.textContent='⬆️ Plus grand';
+  else if(v>cible)m.textContent='⬇️ Plus petit';
+  else{m.textContent='🎉 Trouvé en '+essais+' essais !';var b=best();if(!b||essais<b){try{localStorage.setItem(KEY,essais)}catch(e){}}show();init()}
+  i.value='';
+};
+init();show();
+</script></body></html>
