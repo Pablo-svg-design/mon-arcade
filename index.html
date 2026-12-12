@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Mon Arcade</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2f6bff">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Arcade">
+<style>
+:root{--glow:#cfe0ff;--bg:#f4f6fb;--card:#fff;--tx:#1b2333;--mut:#64708a;--pri:#2f6bff;--bd:#dde3ef;color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--glow:#1d2c55;--bg:#10141f;--card:#1a2133;--tx:#eef1f8;--mut:#9aa6c0;--pri:#6b94ff;--bd:#2b3550}}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:radial-gradient(900px 420px at 50% -120px,var(--glow),transparent 70%),var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100dvh;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
+main{max-width:720px;margin:0 auto;padding:16px}
+@keyframes bob{50%{transform:translateY(-6px)}}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}}
+.hero{text-align:center;padding:18px 0 14px}
+.logo{font-size:3.4rem;display:inline-block;animation:bob 2.4s ease-in-out infinite}
+h1{margin:6px 0 2px;font-size:1.7rem}
+.sub{color:var(--mut);margin:0 0 16px}
+#q{width:100%;padding:12px 14px;border-radius:14px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font:inherit;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+.card{display:block;text-decoration:none;color:inherit;background:var(--card);border:1px solid var(--bd);border-radius:20px;padding:16px;box-shadow:0 3px 10px rgba(30,50,100,.08);animation:fade .35s ease both}
+a.card:active{transform:scale(.98)}
+.card.soon{opacity:.55}
+.ic{display:grid;place-items:center;width:56px;height:56px;border-radius:16px;font-size:1.9rem;margin-bottom:10px;background:color-mix(in srgb,var(--c) 22%,transparent)}
+.card b{display:block;font-size:1.02rem;margin-bottom:4px}
+.card p{margin:0 0 10px;color:var(--mut);font-size:.85rem;line-height:1.35}
+.tag{display:inline-block;font-size:.72rem;color:var(--c);border:1px solid var(--c);border-radius:20px;padding:2px 9px}
+.pill{font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--bd);border-radius:20px;padding:7px 14px;font-size:.88rem;cursor:pointer;text-decoration:none;display:inline-block}
+.row{display:flex;justify-content:flex-end}
+.note{color:var(--mut);font-size:.78rem;text-align:center;margin-top:22px}
+[hidden]{display:none!important}
+.help{background:var(--card);border:1px solid var(--bd);border-left:4px solid var(--pri);border-radius:14px;padding:12px 14px;margin-top:16px;font-size:.88rem;line-height:1.55}
+.help b{display:block;margin-bottom:6px}
+#play{display:none;flex-direction:column;height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}
+.top{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--bd);background:var(--card)}
+.top b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+iframe{flex:1;width:100%;border:0;background:var(--bg)}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:10px 16px;border-radius:20px;font-size:.9rem;opacity:0;pointer-events:none;transition:opacity .3s;max-width:90%;text-align:center;word-break:break-all}
+#toast.show{opacity:1}
+</style></head><body>
+
+<div id="home"><main>
+  <div class="row" style="gap:8px"><button class="pill" id="inst" hidden>📲 Installer</button><button class="pill" id="sh">📤 Partager</button></div>
+  <div class="hero"><span class="logo" id="logo"></span><h1 id="name"></h1><p class="sub" id="tag"></p></div>
+  <input id="q" type="search" placeholder="🔍 Rechercher un jeu">
+  <div class="grid" id="grid"></div>
+  <p class="note" id="count"></p>
+  <div class="help" id="help" hidden>
+    <b>📲 Installer l’application</b>
+    • <b style="display:inline">Chromebook, Windows, Mac, Linux</b> (Chrome ou Edge) : clique sur l’icône d’installation dans la barre d’adresse, ou ouvre le menu ⋮ puis « Installer Mon Arcade ».<br>
+    • <b style="display:inline">Android</b> (Chrome) : menu ⋮ puis « Installer l’application » ou « Ajouter à l’écran d’accueil ».<br>
+    • <b style="display:inline">iPhone et iPad</b> (Safari) : bouton Partager ⬆️ puis « Sur l’écran d’accueil ».<br>
+    • Firefox sur ordinateur n’installe pas les applications web : utilise Chrome ou Edge.
+  </div>
+</main></div>
+
+<div id="play">
+  <div class="top"><a class="pill" href="#">← Accueil</a><b id="gt"></b><button class="pill" id="sh2">📤</button></div>
+  <iframe id="fr" title="Jeu" allow="fullscreen"></iframe>
+</div>
+
+<script>
+/* ============ CONFIGURATION ============
+   Pour ajouter un jeu :
+   1. crée le dossier games/mon-jeu/ avec un fichier index.html dedans
+   2. ajoute une ligne dans la liste GAMES ci-dessous
+   (id : lettres minuscules, chiffres et tirets seulement) */
+var APP={name:'Mon Arcade',icon:'🎮',tagline:'Tous mes jeux au même endroit'};
+var GAMES=[
+  {id:'code-route',title:'Code Route Quiz',icon:'🚗',desc:'Révise le code de la route : 3 niveaux et examen blanc.',tag:'Quiz',color:'#2f6bff'},
+  {id:'plus-ou-moins',title:'Plus ou moins',icon:'🎯',desc:'Trouve le nombre mystère en un minimum d’essais.',tag:'Réflexion',color:'#1fa35c'},
+  {id:'bientot',title:'Prochain jeu',icon:'🎲',desc:'Un nouveau jeu arrive bientôt.',tag:'Bientôt',color:'#8a6bff',soon:true}
+];
+/* ======================================= */
+
+var $=function(i){return document.getElementById(i)};
+function path(g){return g.path||'games/'+g.id+'/index.html'}
+function list(f){
+  f=(f||'').toLowerCase();
+  var r=GAMES.filter(function(g){return (g.title+' '+g.desc+' '+(g.tag||'')).toLowerCase().indexOf(f)>=0});
+  $('grid').innerHTML=r.map(function(g){
+    var inner='<span class="ic">'+g.icon+'</span><b>'+g.title+'</b><p>'+g.desc+'</p><span class="tag">'+(g.tag||'Jeu')+'</span>';
+    return g.soon?'<div class="card soon" style="--c:'+g.color+'">'+inner+'</div>':'<a class="card" href="#'+g.id+'" style="--c:'+g.color+'">'+inner+'</a>';
+  }).join('')||'<p class="sub">Aucun jeu trouvé.</p>';
+}
+function route(){
+  var id=location.hash.slice(1),g=GAMES.filter(function(x){return x.id==id&&!x.soon})[0];
+  $('home').style.display=g?'none':'block';
+  $('play').style.display=g?'flex':'none';
+  if(g){$('gt').textContent=g.icon+' '+g.title;$('fr').src=path(g);document.title=g.title+' · '+APP.name}
+  else{$('fr').src='about:blank';document.title=APP.name}
+}
+function toast(t){var e=$('toast');if(!e){e=document.createElement('div');e.id='toast';document.body.appendChild(e)}e.textContent=t;e.className='show';clearTimeout(e.t);e.t=setTimeout(function(){e.className=''},2800)}
+function copy(u){try{navigator.clipboard.writeText(u).then(function(){toast('Lien copié !')},function(){toast(u)})}catch(e){toast(u)}}
+function share(){var u=location.href;if(navigator.share)navigator.share({title:document.title,url:u}).catch(function(e){if(e&&e.name!='AbortError')copy(u)});else copy(u)}
+
+$('logo').textContent=APP.icon;$('name').textContent=APP.name;$('tag').textContent=APP.tagline;
+var n=GAMES.filter(function(g){return !g.soon}).length;
+$('count').textContent=n+(n>1?' jeux disponibles':' jeu disponible');
+$('q').oninput=function(){list(this.value)};
+$('sh').onclick=share;$('sh2').onclick=share;
+
+/* Installation de l'application (PWA) */
+var dp=null,standalone=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone;
+if(!standalone)$('inst').hidden=false;
+addEventListener('beforeinstallprompt',function(e){e.preventDefault();dp=e});
+addEventListener('appinstalled',function(){$('inst').hidden=true;$('help').hidden=true;toast('Application installée !')});
+$('inst').onclick=function(){
+  if(dp){dp.prompt();dp.userChoice.then(function(){dp=null})}
+  else $('help').hidden=!$('help').hidden;
+};
+if('serviceWorker' in navigator&&location.protocol!='file:'){
+  addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})});
+}
+window.onhashchange=route;
+list();route();
+</script></body></html>
