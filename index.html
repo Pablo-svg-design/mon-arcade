@@ -43,10 +43,53 @@ a.card:active{transform:scale(.98)}
 iframe{flex:1;width:100%;border:0;background:var(--bg)}
 #toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:10px 16px;border-radius:20px;font-size:.9rem;opacity:0;pointer-events:none;transition:opacity .3s;max-width:90%;text-align:center;word-break:break-all}
 #toast.show{opacity:1}
+
+#home{display:none}
+#auth{display:none;position:fixed;inset:0;z-index:20;align-items:flex-start;justify-content:center;padding:16px;background:radial-gradient(900px 420px at 50% -120px,var(--glow),transparent 70%),var(--bg);overflow:auto}
+.acard{background:var(--card);border:1px solid var(--bd);border-radius:22px;padding:20px;width:min(100%,420px);margin:auto}
+.acard h2{margin:0 0 4px;text-align:center}.acard .sub{text-align:center;margin-bottom:6px}
+.tabs{display:flex;gap:6px;margin:12px 0}
+.tabs button{flex:1;padding:10px;border-radius:12px;border:1px solid var(--bd);background:transparent;color:var(--tx);font:inherit;cursor:pointer}
+.tabs button.on{background:var(--pri);color:#fff;border-color:var(--pri)}
+.acard label{display:block;font-size:.8rem;color:var(--mut);margin:10px 0 4px}
+.acard input:not([type=checkbox]){width:100%;padding:12px;border-radius:12px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);font:inherit}
+.btnm{width:100%;margin-top:14px;padding:13px;border:0;border-radius:14px;background:linear-gradient(135deg,var(--pri),#7a5cff);color:#fff;font:inherit;font-weight:600;cursor:pointer}
+.btnm:disabled{opacity:.5;cursor:default}
+.link{background:none;border:0;color:var(--pri);font:inherit;font-size:.85rem;cursor:pointer;text-decoration:underline;padding:6px}
+.msg{min-height:20px;margin:10px 0 0;font-size:.85rem;color:#e5484d;text-align:center}.msg.ok{color:#1fa35c}
+#warn{background:#ffb02022;border:1px solid #ffb020;border-radius:12px;padding:10px;font-size:.82rem;margin:8px 0}
+.chk{display:flex;gap:8px;align-items:flex-start;font-size:.8rem;color:var(--mut);margin-top:12px}
+#pv{font-size:.78rem;color:var(--mut);line-height:1.5;margin-top:8px}
+.c{text-align:center}
 </style></head><body>
 
+<div id="auth"><div class="acard">
+  <h2 id="at"></h2><p class="sub">Connecte-toi pour retrouver tes jeux</p>
+  <div id="warn" hidden></div>
+  <div class="tabs"><button type="button" id="tl">Connexion</button><button type="button" id="tc">Créer un compte</button></div>
+  <form id="f1" novalidate>
+    <label for="em">Adresse e-mail</label><input id="em" type="email" autocomplete="email" inputmode="email" placeholder="toi@exemple.fr">
+    <div id="cf" hidden>
+      <label for="us">Nom d’utilisateur (3 à 20 lettres, chiffres ou _)</label><input id="us" type="text" autocomplete="username" maxlength="20" autocapitalize="off">
+      <label for="bd">Date de naissance</label><input id="bd" type="date" autocomplete="bday">
+      <label for="ci">Ville</label><input id="ci" type="text" autocomplete="address-level2" maxlength="60">
+      <label for="pc">Code postal</label><input id="pc" type="text" inputmode="numeric" autocomplete="postal-code" maxlength="5" placeholder="75001">
+      <div class="chk"><input type="checkbox" id="ok"><label for="ok" style="margin:0;display:inline">J’accepte que ces informations servent à gérer mon compte. <button type="button" class="link" id="pl" style="padding:0">En savoir plus</button></label></div>
+    </div>
+    <button class="btnm" id="go1" type="submit">Recevoir mon code</button>
+  </form>
+  <form id="f2" hidden novalidate>
+    <p class="sub" id="sent"></p>
+    <label for="cd">Code reçu par e-mail</label><input id="cd" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="12345678">
+    <button class="btnm" id="go2" type="submit">Valider</button>
+    <div class="c"><button type="button" class="link" id="rs"></button><button type="button" class="link" id="bk">← Modifier l’e-mail</button></div>
+  </form>
+  <p class="msg" id="am"></p>
+  <div id="pv" hidden></div>
+  <div class="c"><button type="button" class="link" id="guest" hidden>Continuer sans compte</button></div>
+</div></div>
 <div id="home"><main>
-  <div class="row" style="gap:8px"><button class="pill" id="inst" hidden>📲 Installer</button><button class="pill" id="sh">📤 Partager</button></div>
+  <div class="row" style="gap:8px"><span class="pill" id="who" hidden></span><button class="pill" id="out" hidden>⏏ Déconnexion</button><button class="pill" id="inst" hidden>📲 Installer</button><button class="pill" id="sh">📤 Partager</button></div>
   <div class="hero"><span class="logo" id="logo"></span><h1 id="name"></h1><p class="sub" id="tag"></p></div>
   <input id="q" type="search" placeholder="🔍 Rechercher un jeu">
   <div class="grid" id="grid"></div>
@@ -65,6 +108,7 @@ iframe{flex:1;width:100%;border:0;background:var(--bg)}
   <iframe id="fr" title="Jeu" allow="fullscreen"></iframe>
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 /* ============ CONFIGURATION ============
    Pour ajouter un jeu :
@@ -72,6 +116,9 @@ iframe{flex:1;width:100%;border:0;background:var(--bg)}
    2. ajoute une ligne dans la liste GAMES ci-dessous
    (id : lettres minuscules, chiffres et tirets seulement) */
 var APP={name:'Mon Arcade',icon:'🎮',tagline:'Tous mes jeux au même endroit'};
+/* Comptes (voir COMPTES.md) : colle ici l'adresse et la clé PUBLIQUE de ton projet Supabase.
+   Ne mets JAMAIS la clé « secret » ou « service_role » dans ce fichier. */
+var AUTH={url:'',key:'',minAge:15,guest:false,contact:''};
 var GAMES=[
   {id:'code-route',title:'Code Route Quiz',icon:'🚗',desc:'Révise le code de la route : 3 niveaux et examen blanc.',tag:'Quiz',color:'#2f6bff'},
   {id:'plus-ou-moins',title:'Plus ou moins',icon:'🎯',desc:'Trouve le nombre mystère en un minimum d’essais.',tag:'Réflexion',color:'#1fa35c'},
@@ -92,6 +139,7 @@ function list(f){
   }).join('')||'<p class="sub">Aucun jeu trouvé.</p>';
 }
 function route(){
+  if(!authed){$('home').style.display='none';$('play').style.display='none';return}
   var id=location.hash.slice(1),g=GAMES.filter(function(x){return x.id==id&&!x.soon})[0];
   $('home').style.display=g?'none':'block';
   $('play').style.display=g?'flex':'none';
@@ -101,6 +149,98 @@ function route(){
 function toast(t){var e=$('toast');if(!e){e=document.createElement('div');e.id='toast';document.body.appendChild(e)}e.textContent=t;e.className='show';clearTimeout(e.t);e.t=setTimeout(function(){e.className=''},2800)}
 function copy(u){try{navigator.clipboard.writeText(u).then(function(){toast('Lien copié !')},function(){toast(u)})}catch(e){toast(u)}}
 function share(){var u=location.href;if(navigator.share)navigator.share({title:document.title,url:u}).catch(function(e){if(e&&e.name!='AbortError')copy(u)});else copy(u)}
+
+
+/* ============ COMPTES : création, code par e-mail, connexion ============ */
+var authed=false,sb=null,pend=null,cool=0,tk=null,mode='login';
+function am(t,ok){var e=$('am');e.textContent=t||'';e.className='msg'+(ok?' ok':'')}
+function busy(b){$('go1').disabled=b;$('go2').disabled=b}
+function hasLocal(){try{for(var i=0;i<localStorage.length;i++){if(/^sb-.*-auth-token$/.test(localStorage.key(i)))return true}}catch(e){}return false}
+function guestOn(){try{return localStorage.getItem('arcade:guest')=='1'}catch(e){return false}}
+function age(d){var b=new Date(d),n=new Date(),a=n.getFullYear()-b.getFullYear();if(n.getMonth()<b.getMonth()||(n.getMonth()==b.getMonth()&&n.getDate()<b.getDate()))a--;return a}
+function errMsg(e){
+  var c=(e&&e.code)||'',m=((e&&e.message)||'')+' '+c;
+  if(c=='taken')return 'Ce nom d’utilisateur est déjà pris.';
+  if(/not authorized/i.test(m))return 'Adresse non autorisée : configure un SMTP personnalisé (voir COMPTES.md).';
+  if(/rate limit|over_.*limit|too many|429/i.test(m))return 'Trop de demandes : attends une minute puis réessaie.';
+  if(/signups? not allowed|user not found/i.test(m))return 'Aucun compte avec cet e-mail : crée-le d’abord.';
+  if(/username_available|schema cache|function/i.test(m))return 'Base de données non préparée : exécute le fichier supabase.sql (voir COMPTES.md).';
+  if(/database error/i.test(m))return 'Création impossible : pseudo ou e-mail déjà utilisé ?';
+  if(/invalid|expired|token/i.test(m))return 'Code incorrect ou expiré.';
+  return 'Une erreur est survenue. Réessaie dans un instant.';
+}
+function enter(user){
+  authed=true;$('auth').style.display='none';
+  var n=user&&user.user_metadata&&user.user_metadata.username;
+  $('who').textContent=n?'👤 '+n:(sb?'👤':'👤 Invité');$('who').hidden=false;$('out').hidden=false;route();
+}
+function setMode(m){
+  mode=m;$('tl').className=m=='login'?'on':'';$('tc').className=m=='create'?'on':'';
+  $('cf').hidden=m!='create';$('f1').hidden=false;$('f2').hidden=true;
+  $('go1').textContent=m=='login'?'Recevoir mon code':'Créer mon compte et recevoir mon code';am('');
+}
+function showAuth(){
+  var ok=AUTH.url&&AUTH.key;$('auth').style.display='flex';
+  $('warn').hidden=!!(ok&&window.supabase);
+  $('warn').textContent=!ok?'Les comptes ne sont pas encore configurés (voir COMPTES.md).':'Service de comptes injoignable : vérifie ta connexion.';
+  $('guest').hidden=!(AUTH.guest||!ok);setMode('login');
+}
+function authInit(){
+  var ok=AUTH.url&&AUTH.key;
+  $('at').textContent=APP.icon+' '+APP.name;$('bd').max=new Date().toISOString().slice(0,10);
+  $('pv').textContent='Données collectées : adresse e-mail, nom d’utilisateur, date de naissance, ville et code postal, uniquement pour gérer ton compte. Elles ne sont pas vendues. Âge minimum : '+AUTH.minAge+' ans. Tu peux demander l’accès, la correction ou la suppression de tes données'+(AUTH.contact?' en écrivant à '+AUTH.contact:'')+'.';
+  if(ok&&window.supabase){
+    sb=supabase.createClient(AUTH.url,AUTH.key);
+    sb.auth.getSession().then(function(r){var s=r.data&&r.data.session;if(s)enter(s.user);else showAuth()}).catch(showAuth);return;
+  }
+  if(ok&&hasLocal()){enter(null);return}
+  if(!ok&&guestOn()){enter(null);return}
+  showAuth();
+}
+function tick(){clearTimeout(tk);var b=$('rs');b.disabled=cool>0;b.textContent=cool>0?'Renvoyer le code ('+cool+' s)':'Renvoyer le code';if(cool>0){cool--;tk=setTimeout(tick,1000)}}
+function toCode(){$('f1').hidden=true;$('f2').hidden=false;$('sent').textContent='Un code a été envoyé à '+pend+'.';$('cd').value='';$('cd').focus();cool=60;tick();am('')}
+$('tl').onclick=function(){setMode('login')};$('tc').onclick=function(){setMode('create')};
+$('bk').onclick=function(){setMode(mode)};
+$('pl').onclick=function(){$('pv').hidden=!$('pv').hidden};
+$('guest').onclick=function(){try{localStorage.setItem('arcade:guest','1')}catch(e){}enter(null)};
+$('f1').onsubmit=function(ev){
+  ev.preventDefault();if(!sb)return am('Service de comptes indisponible.');
+  var em=$('em').value.trim().toLowerCase(),data,us,pre=Promise.resolve();
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(em))return am('Adresse e-mail invalide.');
+  if(mode=='create'){
+    us=$('us').value.trim();var bd=$('bd').value,ci=$('ci').value.trim(),pc=$('pc').value.trim(),a=age(bd);
+    if(!/^\w{3,20}$/.test(us))return am('Nom d’utilisateur : 3 à 20 lettres, chiffres ou _.');
+    if(!bd||isNaN(a)||a>120)return am('Date de naissance invalide.');
+    if(a<AUTH.minAge)return am('Tu dois avoir au moins '+AUTH.minAge+' ans pour créer un compte.');
+    if(ci.length<2)return am('Indique ta ville.');
+    if(!/^\d{5}$/.test(pc))return am('Code postal : 5 chiffres.');
+    if(!$('ok').checked)return am('Coche la case pour accepter.');
+    data={username:us,birthdate:bd,city:ci,postal_code:pc};
+    pre=sb.rpc('username_available',{u:us}).then(function(r){if(r.error)throw r.error;if(!r.data)throw{code:'taken'}});
+  }
+  busy(true);
+  pre.then(function(){return sb.auth.signInWithOtp({email:em,options:{shouldCreateUser:mode=='create',data:data}})})
+   .then(function(r){if(r.error)throw r.error;pend=em;toCode()})
+   .catch(function(e){am(errMsg(e))}).then(function(){busy(false)});
+};
+$('f2').onsubmit=function(ev){
+  ev.preventDefault();var t=$('cd').value.replace(/\s/g,'');
+  if(!/^\d{6,10}$/.test(t))return am('Entre le code reçu par e-mail (chiffres uniquement).');
+  busy(true);
+  sb.auth.verifyOtp({email:pend,token:t,type:'email'})
+   .then(function(r){return r.error&&mode=='create'?sb.auth.verifyOtp({email:pend,token:t,type:'signup'}):r})
+   .then(function(r){if(r.error)throw r.error;enter(r.data.user)})
+   .catch(function(e){am(errMsg(e))}).then(function(){busy(false)});
+};
+$('rs').onclick=function(){
+  if(cool>0||!sb)return;cool=60;tick();
+  sb.auth.signInWithOtp({email:pend,options:{shouldCreateUser:mode=='create'}}).then(function(r){if(r.error)throw r.error;am('Nouveau code envoyé.',1)}).catch(function(e){am(errMsg(e))});
+};
+$('out').onclick=function(){
+  authed=false;$('who').hidden=true;$('out').hidden=true;$('fr').src='about:blank';location.hash='';
+  try{localStorage.removeItem('arcade:guest')}catch(e){}
+  (sb?sb.auth.signOut():Promise.resolve()).catch(function(){}).then(function(){route();showAuth()});
+};
 
 $('logo').textContent=APP.icon;$('name').textContent=APP.name;$('tag').textContent=APP.tagline;
 var n=GAMES.filter(function(g){return !g.soon}).length;
@@ -121,5 +261,5 @@ if('serviceWorker' in navigator&&location.protocol!='file:'){
   addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})});
 }
 window.onhashchange=route;
-list();route();
+list();authInit();
 </script></body></html>
